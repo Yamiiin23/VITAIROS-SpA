@@ -129,23 +129,42 @@ fun VitairosAppRoot() {
                         userName = user ?: "",
                         moods = moods,
                         appointments = appointments,
-                        onNewMood = { nav.navigate(Routes.NEW_MOOD) },
+                        onNewMood = { moodVm.resetForm()
+                            nav.navigate(Routes.NEW_MOOD) },
                         onAgenda = { nav.goTopLevel(Routes.AGENDA) },
                         onNewAppointment = { nav.navigate(Routes.NEW_APPOINTMENT) },
                         onHelp = { nav.goTopLevel(Routes.HELP) }
                     )
                 }
                 composable(Routes.HISTORY) {
-                    HistoryScreen(moods, onNew = { nav.navigate(Routes.NEW_MOOD) }, onDelete = {
-                        moodVm.delete(it)
-                        showMessage("Registro eliminado")
-                    })
+                    HistoryScreen(
+                        moods = moods,
+                        onNew = {
+                            moodVm.resetForm()
+                            nav.navigate(Routes.NEW_MOOD)
+                        },
+                        onDelete = {
+                            moodVm.delete(it)
+                        },
+                        onEdit = {
+                            moodVm.editar(it)
+                            nav.navigate(Routes.NEW_MOOD)
+                        }
+                    )
                 }
                 composable(Routes.AGENDA) {
-                    AgendaScreen(appointments, onNew = { nav.navigate(Routes.NEW_APPOINTMENT) }, onCancel = {
-                        apptVm.cancel(it)
-                        showMessage("Cita cancelada")
-                    })
+                    AgendaScreen(
+                        appointments = appointments,
+                        onNew = {
+                            nav.navigate(Routes.NEW_APPOINTMENT)
+                        },
+                        onCancel = {
+                            apptVm.cancel(it)
+                        },
+                        onDelete = {
+                            apptVm.delete(it)
+                        }
+                    )
                 }
                 composable(Routes.HELP) {
                     HelpScreen(showMessage = showMessage, onLogout = {

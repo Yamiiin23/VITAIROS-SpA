@@ -37,9 +37,14 @@ import cl.vitairos.vitairosm.ui.components.ScreenHeader
 import cl.vitairos.vitairosm.ui.components.SoftCard
 import cl.vitairos.vitairosm.ui.theme.BlueSoft
 import cl.vitairos.vitairosm.util.Formatters
+import androidx.compose.material.icons.outlined.Edit
 
 @Composable
-fun HistoryScreen(moods: List<MoodEntry>, onNew: () -> Unit, onDelete: (MoodEntry) -> Unit) {
+fun HistoryScreen(moods: List<MoodEntry>,
+                  onNew: () -> Unit,
+                  onDelete: (MoodEntry) -> Unit,
+                  onEdit: (MoodEntry) -> Unit) {
+
     var toDelete by remember { mutableStateOf<MoodEntry?>(null) }
 
     Column(Modifier.fillMaxSize()) {
@@ -66,6 +71,13 @@ fun HistoryScreen(moods: List<MoodEntry>, onNew: () -> Unit, onDelete: (MoodEntr
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (entry.note.isNotBlank()) Text(entry.note, style = MaterialTheme.typography.bodyMedium)
+                        }
+
+                        IconButton(onClick = { onEdit(entry) }) {
+                            Icon(
+                                Icons.Outlined.Edit,
+                                contentDescription = "Editar registro"
+                            )
                         }
                         IconButton(onClick = { toDelete = entry }) {
                             Icon(Icons.Outlined.Delete, contentDescription = "Eliminar registro")

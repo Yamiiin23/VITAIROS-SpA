@@ -4,12 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.vitairos.vitairosm.data.session.SessionStore
 import cl.vitairos.vitairosm.util.Validators
-import kotlinx.coroutines.delay
+
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+import cl.vitairos.vitairosm.data.remote.RetrofitClient
+import cl.vitairos.vitairosm.data.remote.LoginRequest
+import retrofit2.HttpException
+import java.io.IOException
 
 data class LoginUiState(
     val email: String = "",
@@ -50,21 +55,56 @@ class AuthViewModel(private val session: SessionStore) : ViewModel() {
 
     fun submit(onSuccess: () -> Unit) {
         val s = _state.value
+
         val emailError = Validators.email(s.email)
         val passError = Validators.password(s.password)
-        _state.update { it.copy(emailError = emailError, passwordError = passError) }
+
+        _state.update {
+            it.copy(
+                emailError = emailError,
+                passwordError = passError
+            )
+        }
+
         if (emailError != null || passError != null) return
 
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, authError = null) }
-            delay(700) // simula latencia de red
-            if (s.email.trim().equals(DEMO_EMAIL, ignoreCase = true) && s.password == DEMO_PASSWORD) {
-                session.login(DEMO_NAME)
-                _user.value = DEMO_NAME
+
+            _state.update {
+                it.copy(loading = true, authError = null)
+            }
+
+            try {
+                val usuario = RetrofitClient.usuarios.login(
+                    LoginRequest(
+                        correo = s.email.trim(),
+                        password = s.password
+                    )
+                )
+
+                session.login(usuario.nombre)
+                _user.value = usuario.nombre
                 _state.value = LoginUiState()
+
                 onSuccess()
-            } else {
-                _state.update { it.copy(loading = false, authError = "Credenciales no válidas. Usa el perfil ficticio de prueba.") }
+
+            } catch (e: HttpException) {
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        authError = if (e.code() == 401)
+                            "Credenciales incorrectas"
+                        else
+                            "Error del servidor"
+                    )
+                }
+            } catch (e: IOException) {
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        authError = "No se pudo conectar al servidor"
+                    )
+                }
             }
         }
     }

@@ -4,37 +4,68 @@ import cl.vitairos.vitairosm.data.local.Appointment
 import cl.vitairos.vitairosm.data.local.AppointmentStatus
 import cl.vitairos.vitairosm.data.local.MoodEntry
 import cl.vitairos.vitairosm.data.local.VitairosDao
-import cl.vitairos.vitairosm.model.Catalog
+import cl.vitairos.vitairosm.data.remote.RetrofitClient
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-/** Única fuente de datos de la UI. */
 class VitairosRepository(private val dao: VitairosDao) {
-    val moods = dao.observeMoods()
-    val appointments = dao.observeAppointments()
 
-    suspend fun addMood(entry: MoodEntry) = dao.insertMood(entry)
-    suspend fun deleteMood(entry: MoodEntry) = dao.deleteMood(entry)
-    suspend fun addAppointment(a: Appointment) = dao.insertAppointment(a)
-    suspend fun cancelAppointment(id: Long) = dao.updateStatus(id, AppointmentStatus.CANCELLED)
+    private val _moods = MutableStateFlow<List<MoodEntry>>(emptyList())
+    val moods = _moods.asStateFlow()
 
-    /** Dataset sintético inicial (sin datos reales). */
+    private val _appointments =
+        MutableStateFlow<List<Appointment>>(emptyList())
+
+    val appointments = _appointments.asStateFlow()
+
+    suspend fun cargarRegistros() {
+        _moods.value = RetrofitClient.registros.listar()
+            .sortedByDescending { it.createdAt }
+    }
+
+    suspend fun cargarCitas() {
+        _appointments.value = RetrofitClient.citas.listar()
+            .sortedByDescending { it.createdAt }
+    }
+
+    suspend fun addMood(entry: MoodEntry) {
+        RetrofitClient.registros.crear(entry)
+        cargarRegistros()
+    }
+
+    suspend fun updateMood(entry: MoodEntry) {
+        RetrofitClient.registros.actualizar(entry.id, entry)
+        cargarRegistros()
+    }
+
+    suspend fun deleteMood(entry: MoodEntry) {
+        RetrofitClient.registros.eliminar(entry.id)
+        cargarRegistros()
+    }
+
+    suspend fun addAppointment(a: Appointment) {
+        RetrofitClient.citas.crear(a)
+        cargarCitas()
+    }
+
+    suspend fun cancelAppointment(id: Long) {
+        val cita = RetrofitClient.citas.buscar(id)
+
+        RetrofitClient.citas.actualizar(
+            id,
+            cita.copy(status = AppointmentStatus.CANCELLED)
+        )
+
+        cargarCitas()
+    }
+
+    suspend fun deleteAppointment(id: Long) {
+        RetrofitClient.citas.eliminar(id)
+        cargarCitas()
+    }
+
     suspend fun seedIfEmpty() {
-        val now = System.currentTimeMillis()
-        val day = 86_400_000L
-        if (dao.countMoods() == 0) {
-            dao.insertMood(MoodEntry(mood = 3, domain = Catalog.domains[2], note = "Semana con muchas entregas (dato de prueba).", createdAt = now - 3 * day))
-            dao.insertMood(MoodEntry(mood = 4, domain = Catalog.domains[1], note = "Dormí mejor esta noche (dato de prueba).", createdAt = now - 2 * day))
-            dao.insertMood(MoodEntry(mood = 4, domain = Catalog.domains[4], note = "", createdAt = now - day))
-        }
-        if (dao.countAppointments() == 0) {
-            val p = Catalog.professionals[0]
-            dao.insertAppointment(
-                Appointment(
-                    professional = p.name, specialty = p.specialty, dateLabel = "Próxima semana",
-                    timeLabel = "11:30", modality = "Videollamada",
-                    reason = "Seguimiento de prueba del plan de descanso.",
-                    status = AppointmentStatus.SCHEDULED, createdAt = now - day
-                )
-            )
-        }
+        cargarRegistros()
+        cargarCitas()
     }
 }
