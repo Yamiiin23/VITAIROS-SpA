@@ -41,6 +41,8 @@ import cl.vitairos.vitairosm.ui.components.SoftCard
 import cl.vitairos.vitairosm.ui.theme.BlueSoft
 import cl.vitairos.vitairosm.ui.theme.TextGradient
 
+import cl.vitairos.vitairosm.ui.components.FraseCard
+
 @Composable
 fun HomeScreen(
     userName: String,
@@ -72,6 +74,7 @@ fun HomeScreen(
             }
         }
         Appear(140) { SafetyBanner(onHelp) }
+        FraseCard()
         Appear(200) {
             SoftCard(container = BlueSoft) {
                 Text("TU PRÓXIMO PASO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)

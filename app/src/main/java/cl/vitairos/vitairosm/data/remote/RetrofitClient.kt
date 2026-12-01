@@ -17,6 +17,10 @@ object RetrofitClient {
         crearRetrofit("http://10.0.2.2:8083/")
             .create(CitaApi::class.java)
 
+    val frases: FraseApi =
+        crearRetrofit("https://dummyjson.com/")
+            .create(FraseApi::class.java)
+
     private fun crearRetrofit(url: String): Retrofit {
         return Retrofit.Builder()
             .baseUrl(url)
