@@ -32,7 +32,7 @@ build/
 ### VS Code ###
 .vscode/
 
-### Nuevo
+### Nuevo ###
 data/
 *.mv.db
 *.trace.db

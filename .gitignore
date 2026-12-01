@@ -12,3 +12,6 @@
 keystore.properties
 *.jks
 *.keystore
+
+# Archivos generados del APK
+/app/release/
