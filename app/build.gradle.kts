@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    id("jacoco")
 }
 
 android {
@@ -61,4 +62,43 @@ dependencies {
     // Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+
+    // Pruebas unitarias
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("io.mockk:mockk:1.13.12")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+}
+
+jacoco {
+    toolVersion = "0.8.12"
+}
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+
+    dependsOn("testDebugUnitTest")
+
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+    }
+
+    classDirectories.setFrom(
+        fileTree(
+            "${layout.buildDirectory.get().asFile}/tmp/kotlin-classes/debug"
+        ) {
+            include(
+                "cl/vitairos/vitairosm/data/repository/VitairosRepository*.class"
+            )
+        }
+    )
+
+    sourceDirectories.setFrom(
+        files("src/main/java")
+    )
+
+    executionData.setFrom(
+        fileTree(layout.buildDirectory.get().asFile) {
+            include("**/testDebugUnitTest.exec")
+        }
+    )
 }
