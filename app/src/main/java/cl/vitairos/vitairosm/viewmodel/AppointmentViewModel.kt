@@ -76,4 +76,8 @@ class AppointmentViewModel(private val repo: VitairosRepository) : ViewModel() {
     }
 
     fun cancel(id: Long) = viewModelScope.launch { repo.cancelAppointment(id) }
+
+    fun delete(id: Long) = viewModelScope.launch {
+        repo.deleteAppointment(id)
+    }
 }

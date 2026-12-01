@@ -29,6 +29,18 @@ class MoodViewModel(private val repo: VitairosRepository) : ViewModel() {
     private val _form = MutableStateFlow(MoodFormState())
     val form: StateFlow<MoodFormState> = _form.asStateFlow()
 
+    private var editingEntry: MoodEntry? = null
+
+    fun editar(entry: MoodEntry) {
+        editingEntry = entry
+
+        _form.value = MoodFormState(
+            mood = entry.mood,
+            domain = entry.domain,
+            note = entry.note
+        )
+    }
+
     fun onMood(v: Int) = _form.update { it.copy(mood = v, moodError = null) }
     fun onDomain(v: String) = _form.update { it.copy(domain = v, domainError = null) }
     fun onNote(v: String) = _form.update {
@@ -36,21 +48,45 @@ class MoodViewModel(private val repo: VitairosRepository) : ViewModel() {
         it.copy(note = text, noteError = Validators.note(text))
     }
 
-    fun resetForm() { _form.value = MoodFormState() }
+    fun resetForm() {
+        editingEntry = null
+        _form.value = MoodFormState()
+    }
 
     fun save(onSaved: () -> Unit) {
         val s = _form.value
+
         val checked = s.copy(
             moodError = Validators.mood(s.mood),
             domainError = Validators.domain(s.domain),
             noteError = Validators.note(s.note)
         )
+
         _form.value = checked
-        if (checked.moodError != null || checked.domainError != null || checked.noteError != null) return
+
+        if (checked.moodError != null ||
+            checked.domainError != null ||
+            checked.noteError != null) return
 
         viewModelScope.launch {
-            repo.addMood(MoodEntry(mood = s.mood!!, domain = s.domain!!, note = s.note.trim(), createdAt = System.currentTimeMillis()))
-            _form.value = MoodFormState()
+            val anterior = editingEntry
+
+            val registro = MoodEntry(
+                id = anterior?.id ?: 0L,
+                mood = s.mood!!,
+                domain = s.domain!!,
+                note = s.note.trim(),
+                createdAt = anterior?.createdAt
+                    ?: System.currentTimeMillis()
+            )
+
+            if (anterior == null) {
+                repo.addMood(registro)
+            } else {
+                repo.updateMood(registro)
+            }
+
+            resetForm()
             onSaved()
         }
     }

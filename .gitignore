@@ -8,3 +8,10 @@
 /captures
 .externalNativeBuild
 .cxx
+
+keystore.properties
+*.jks
+*.keystore
+
+# Archivos generados del APK
+/app/release/

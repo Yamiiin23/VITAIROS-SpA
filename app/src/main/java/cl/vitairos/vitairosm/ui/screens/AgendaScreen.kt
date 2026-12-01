@@ -41,7 +41,11 @@ import cl.vitairos.vitairosm.ui.theme.BlueSoft
 import cl.vitairos.vitairosm.ui.theme.MintSoft
 
 @Composable
-fun AgendaScreen(appointments: List<Appointment>, onNew: () -> Unit, onCancel: (Long) -> Unit) {
+fun AgendaScreen(appointments: List<Appointment>,
+                 onNew: () -> Unit,
+                 onCancel: (Long) -> Unit,
+                 onDelete: (Long) -> Unit) {
+
     var toCancel by remember { mutableStateOf<Appointment?>(null) }
 
     Column(Modifier.fillMaxSize()) {
@@ -77,7 +81,13 @@ fun AgendaScreen(appointments: List<Appointment>, onNew: () -> Unit, onCancel: (
                     }
                     Text(a.reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (a.status == AppointmentStatus.SCHEDULED) {
-                        TextButton(onClick = { toCancel = a }) { Text("Cancelar cita") }
+                        TextButton(onClick = { toCancel = a }) {
+                            Text("Cancelar cita")
+                        }
+                    } else {
+                        TextButton(onClick = { onDelete(a.id) }) {
+                            Text("Eliminar cita")
+                        }
                     }
                 }
             }
